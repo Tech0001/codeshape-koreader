@@ -1,0 +1,4 @@
+dist/
+*.epub
+*.tmp
+.DS_Store
