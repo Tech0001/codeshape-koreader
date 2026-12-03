@@ -19,7 +19,10 @@ function M.build_css(opts)
     opts = opts or {}
     local monospace = opts.monospace == true
     local indent_guides = opts.indent_guides ~= false
-    local highlight = opts.highlight ~= false
+    local mode = opts.color_mode
+    if not mode then
+        mode = (opts.highlight == false) and "off" or "bw"
+    end
     local line_spacing = opts.line_spacing or "normal" -- "compact" | "normal" | "relaxed"
 
     local lh = "1.42"
@@ -96,7 +99,20 @@ body, .cs-p, .cs-l {
 }
 ]]
 
-    if highlight then
+    if mode == "color" then
+        parts[#parts + 1] = [[
+/* Color e-ink palette matching codeshape.vercel.app light theme */
+.cs-hash { color: #8e4ec6; font-weight: bold; }
+.cs-ng   { color: #d6246e; font-weight: bold; }
+.cs-k    { color: #8e4ec6; font-weight: bold; }
+.cs-s    { color: #297c3b; }
+.cs-nu   { color: #a35200; font-weight: bold; font-family: monospace; }
+.cs-ac   { color: #0068d6; font-weight: bold; letter-spacing: 0.03em; }
+.cs-ty   { color: #0068d6; }
+.cs-u    { color: #0068d6; text-decoration: underline; font-family: monospace; }
+.cs-pn   { color: #666666; }
+]]
+    elseif mode == "bw" then
         parts[#parts + 1] = [[
 /* Negations (not, never, cannot, without): impossible to miss on monochrome e-ink */
 .cs-ng {

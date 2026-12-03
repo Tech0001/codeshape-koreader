@@ -20,6 +20,7 @@ SPDX-License-Identifier: MIT
 --]]
 
 local DataStorage = require("datastorage")
+local Device = require("device")
 local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
 local InfoMessage = require("ui/widget/infomessage")
@@ -38,7 +39,7 @@ local CodeShapeViewer = require("cs_viewer")
 local DEFAULT_SETTINGS = {
     width = 56,
     line_spacing = "normal",
-    highlight = true,
+    color_mode = "auto", -- "auto" | "bw" | "color" | "off"
     indent_guides = true,
     para_gap = true,
     monospace = false,
@@ -89,10 +90,18 @@ end
 
 function CodeShape:load_settings()
     local saved = G_reader_settings:readSetting("codeshape_settings") or {}
+    local mode = saved.color_mode
+    if not mode then
+        if saved.highlight == false then
+            mode = "off"
+        else
+            mode = DEFAULT_SETTINGS.color_mode
+        end
+    end
     return {
         width = saved.width or DEFAULT_SETTINGS.width,
         line_spacing = saved.line_spacing or DEFAULT_SETTINGS.line_spacing,
-        highlight = saved.highlight ~= nil and saved.highlight or DEFAULT_SETTINGS.highlight,
+        color_mode = mode,
         indent_guides = saved.indent_guides ~= nil and saved.indent_guides or DEFAULT_SETTINGS.indent_guides,
         para_gap = saved.para_gap ~= nil and saved.para_gap or DEFAULT_SETTINGS.para_gap,
         monospace = saved.monospace ~= nil and saved.monospace or DEFAULT_SETTINGS.monospace,
@@ -103,11 +112,27 @@ function CodeShape:save_settings()
     G_reader_settings:saveSetting("codeshape_settings", {
         width = self.settings.width,
         line_spacing = self.settings.line_spacing,
-        highlight = self.settings.highlight,
+        color_mode = self.settings.color_mode,
         indent_guides = self.settings.indent_guides,
         para_gap = self.settings.para_gap,
         monospace = self.settings.monospace,
     })
+end
+
+function CodeShape:resolved_opts()
+    local mode = self.settings.color_mode or "auto"
+    if mode == "auto" then
+        local has_color = Device.hasColorScreen and Device:hasColorScreen()
+        mode = has_color and "color" or "bw"
+    end
+    return {
+        width = self.settings.width,
+        line_spacing = self.settings.line_spacing,
+        color_mode = mode,
+        indent_guides = self.settings.indent_guides,
+        para_gap = self.settings.para_gap,
+        monospace = self.settings.monospace,
+    }
 end
 
 function CodeShape:current_file()
@@ -212,14 +237,15 @@ function CodeShape:open_or_build_shaped(force_rebuild)
     local pct = self:current_percent()
 
     -- Fast path: cached reshaped EPUB already exists and matches settings
+    local opts = self:resolved_opts()
     local sig = string.format(
-        "v4;w=%d;sp=%s;hl=%s;ig=%s;pg=%s;m=%s",
-        self.settings.width,
-        self.settings.line_spacing,
-        tostring(self.settings.highlight),
-        tostring(self.settings.indent_guides),
-        tostring(self.settings.para_gap),
-        tostring(self.settings.monospace)
+        "v5;w=%d;sp=%s;cm=%s;ig=%s;pg=%s;m=%s",
+        opts.width,
+        opts.line_spacing,
+        opts.color_mode,
+        tostring(opts.indent_guides),
+        tostring(opts.para_gap),
+        tostring(opts.monospace)
     )
     local cached_sig = self.pairs_store:readSetting("shaped_sig:" .. out_path)
     local exists = lfs.attributes(out_path, "mode") == "file"
@@ -240,7 +266,7 @@ function CodeShape:open_or_build_shaped(force_rebuild)
     UIManager:forceRePaint()
 
     UIManager:nextTick(function()
-        local stats, err = epub_mod.transform_epub(orig_path, out_path, self.settings)
+        local stats, err = epub_mod.transform_epub(orig_path, out_path, opts)
         UIManager:close(notice)
 
         if not stats then
@@ -324,21 +350,14 @@ function CodeShape:extract_current_page_text()
 end
 
 function CodeShape:show_popup(title, raw_text)
-    local opts_copy = {
-        width = self.settings.width,
-        line_spacing = self.settings.line_spacing,
-        highlight = self.settings.highlight,
-        indent_guides = self.settings.indent_guides,
-        para_gap = self.settings.para_gap,
-        monospace = self.settings.monospace,
-    }
+    local opts_copy = self:resolved_opts()
     local viewer = CodeShapeViewer:new{
         title = title,
         raw_text = raw_text,
         opts = opts_copy,
         on_opts_changed = function(updated)
             self.settings.width = updated.width
-            self.settings.highlight = updated.highlight
+            self.settings.color_mode = updated.color_mode
             self.settings.monospace = updated.monospace
             self:save_settings()
         end,
@@ -347,30 +366,49 @@ function CodeShape:show_popup(title, raw_text)
 end
 
 function CodeShape:show_legend()
-    local sample = "Why code is easier to read\n\n"
+    local opts = self:resolved_opts()
+    local is_color = (opts.color_mode == "color")
+    local sample = "# Why code is easier to read\n\n"
         .. "Code is shaped for scanning. Every statement gets its own line, related ideas are indented together, "
-        .. "and the important words (keywords, names, numbers) are styled so your eyes can find them in a fraction of a second. "
+        .. "and the important words (keywords, names, numbers) are colored so your eyes can find them in a fraction of a second. "
         .. "Prose does the opposite: it packs 120 words into a single gray block and asks you to hold the whole thing in working memory.\n\n"
-        .. "CodeShape borrows the first trick and applies it to the second. Sentences become statements, clauses that start with "
-        .. '"because" or "but" step in one level, and words like not and never are bold and underlined so you never miss the one word that flips a sentence\'s meaning.'
+        .. "codeshape borrows the first trick and applies it to the second. Sentences become statements, clauses that start with "
+        .. '"because" or "but" step in one level, and words like not and never are flagged in pink so you never miss the one word that flips a sentence\'s meaning.'
 
-    local legend_html = [[
+    local legend_html
+    if is_color then
+        legend_html = [[
+<p class="cs-h"><span class="cs-hash" style="color:#8e4ec6;">#</span> Color E-Ink Legend</p>
+<div class="cs-p">
+  <p class="cs-l cs-i0"><span class="cs-k" style="color:#8e4ec6;font-weight:bold;">and but because</span> — purple: joins or qualifies a clause</p>
+  <p class="cs-l cs-i0"><b class="cs-ng" style="color:#d6246e;">not never without</b> — pink: flips meaning, never miss it</p>
+  <p class="cs-l cs-i0"><span class="cs-ty" style="color:#0068d6;">Names</span> &amp; <b class="cs-ac" style="color:#0068d6;">ADHD</b> — blue: names &amp; acronyms</p>
+  <p class="cs-l cs-i0"><span class="cs-nu" style="color:#a35200;font-weight:bold;">120 3.5%</span> — amber: numbers &amp; units</p>
+  <p class="cs-l cs-i0"><span class="cs-s" style="color:#297c3b;">"quoted"</span> — green: quoted speech</p>
+  <p class="cs-l cs-i1 cs-cm"><span class="cs-g">&#160;&#160;&#x2502;&#160;</span><i class="cs-c" style="color:#6f6f6f;">(parenthetical asides sit on their own indented line)</i></p>
+</div>
+<p class="cs-h"><span class="cs-hash" style="color:#8e4ec6;">#</span> Live Sample</p>
+]]
+    else
+        legend_html = [[
 <p class="cs-h"><span class="cs-hash">#</span> B&amp;W E-Ink Legend</p>
 <div class="cs-p">
-  <p class="cs-l cs-i0"><span class="cs-k">and</span> <span class="cs-k">but</span> <span class="cs-k">because</span> — bold: joins or qualifies a clause</p>
-  <p class="cs-l cs-i0"><span class="cs-ng">not</span> <span class="cs-ng">never</span> <span class="cs-ng">without</span> — bold + underline: flips meaning</p>
-  <p class="cs-l cs-i0"><span class="cs-ty">Names</span> &amp; <span class="cs-ac">ADHD</span> — small-caps / bold acronyms</p>
-  <p class="cs-l cs-i0"><span class="cs-nu">120</span> <span class="cs-nu">3.5%</span> — bold monospace numbers</p>
-  <p class="cs-l cs-i0"><span class="cs-s">"quoted"</span> — italic speech</p>
-  <p class="cs-l cs-i1 cs-cm"><span class="cs-c">(parenthetical asides sit on their own indented gray-italic line)</span></p>
+  <p class="cs-l cs-i0"><b class="cs-k">and</b> <b class="cs-k">but</b> <b class="cs-k">because</b> — bold: joins or qualifies a clause</p>
+  <p class="cs-l cs-i0"><b class="cs-ng"><u>not</u></b> <b class="cs-ng"><u>never</u></b> <b class="cs-ng"><u>without</u></b> — bold + underline: flips meaning</p>
+  <p class="cs-l cs-i0"><span class="cs-ty">Names</span> &amp; <b class="cs-ac">ADHD</b> — small-caps / bold acronyms</p>
+  <p class="cs-l cs-i0"><b class="cs-nu">120</b> <b class="cs-nu">3.5%</b> — bold monospace numbers</p>
+  <p class="cs-l cs-i0"><i class="cs-s">"quoted"</i> — italic speech</p>
+  <p class="cs-l cs-i1 cs-cm"><span class="cs-g">&#160;&#160;&#x2502;&#160;</span><i class="cs-c">(parenthetical asides sit on their own indented gray-italic line)</i></p>
 </div>
 <p class="cs-h"><span class="cs-hash">#</span> Live Sample</p>
-]] .. reshaper.reshape_text_to_html(sample, self.settings)
+]]
+    end
+    legend_html = legend_html .. reshaper.reshape_text_to_html(sample, opts)
 
     UIManager:show(CodeShapeViewer:new{
-        title = _("CodeShape — B&W Legend"),
+        title = is_color and _("CodeShape — Color Legend") or _("CodeShape — B&W Legend"),
         prebuilt_html = legend_html,
-        opts = self.settings,
+        opts = opts,
     })
 end
 
@@ -475,12 +513,29 @@ function CodeShape:addToMainMenu(menu_items)
                 },
             },
             {
-                text = _("B&W typographic emphasis"),
-                checked_func = function() return self.settings.highlight end,
-                callback = function()
-                    self.settings.highlight = not self.settings.highlight
-                    self:save_settings()
-                end,
+                text = _("Highlight style"),
+                sub_item_table = {
+                    {
+                        text = _("Auto (Color on color e-ink, B&W on monochrome)"),
+                        checked_func = function() return self.settings.color_mode == "auto" end,
+                        callback = function() self.settings.color_mode = "auto"; self:save_settings() end,
+                    },
+                    {
+                        text = _("Black & White (bold / underline / italic)"),
+                        checked_func = function() return self.settings.color_mode == "bw" end,
+                        callback = function() self.settings.color_mode = "bw"; self:save_settings() end,
+                    },
+                    {
+                        text = _("Color (codeshape.vercel.app palette)"),
+                        checked_func = function() return self.settings.color_mode == "color" end,
+                        callback = function() self.settings.color_mode = "color"; self:save_settings() end,
+                    },
+                    {
+                        text = _("Off (indentation only)"),
+                        checked_func = function() return self.settings.color_mode == "off" end,
+                        callback = function() self.settings.color_mode = "off"; self:save_settings() end,
+                    },
+                },
             },
             {
                 text = _("Vertical indent guides"),
@@ -508,7 +563,7 @@ function CodeShape:addToMainMenu(menu_items)
                 separator = true,
             },
             {
-                text = _("B&W legend & live sample"),
+                text = _("Legend & live sample"),
                 callback = function()
                     self:show_legend()
                 end,

@@ -44,11 +44,19 @@ local WIDTH_LABEL = {
     [76] = "Wide",
 }
 
+local STYLE_CYCLE = { "bw", "color", "off" }
+local STYLE_LABEL = {
+    bw    = "B&W",
+    color = "Color",
+    off   = "Off",
+}
+
 function CodeShapeViewer:init()
     self.opts = self.opts or {
         width = 56,
-        highlight = true,
+        color_mode = "bw",
         indent_guides = true,
+        para_gap = true,
         monospace = false,
         line_spacing = "normal",
     }
@@ -115,9 +123,16 @@ function CodeShapeViewer:rebuild()
                     end,
                 },
                 {
-                    text = self.opts.highlight and _("Emphasis: On") or _("Emphasis: Off"),
+                    text = _("Style: ") .. (STYLE_LABEL[self.opts.color_mode] or "B&W"),
                     callback = function()
-                        self.opts.highlight = not self.opts.highlight
+                        local next_s = STYLE_CYCLE[1]
+                        for i, v in ipairs(STYLE_CYCLE) do
+                            if v == self.opts.color_mode then
+                                next_s = STYLE_CYCLE[(i % #STYLE_CYCLE) + 1]
+                                break
+                            end
+                        end
+                        self.opts.color_mode = next_s
                         self:notify_and_refresh()
                     end,
                 },

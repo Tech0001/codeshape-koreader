@@ -465,11 +465,35 @@ local function classify_word(word, is_first)
     return nil
 end
 
---- Tokenize one line and wrap semantic tokens in `<span class="cs-*">...</span>`.
-function M.highlight(text, sentence_start, enable_hl)
-    if enable_hl == false then
+-- Exact light-theme palette from codeshape.vercel.app (high contrast on Kaleido 3 / Colorsoft)
+M.COLORS = {
+    kw   = "#8e4ec6", -- purple: clause joiners (and, but, because, however)
+    neg  = "#d6246e", -- pink/crimson: negations (not, never, cannot)
+    str  = "#297c3b", -- green: quoted speech
+    num  = "#a35200", -- amber: numbers and units
+    typ  = "#0068d6", -- blue: proper names, acronyms, URLs
+    com  = "#6f6f6f", -- gray: parenthetical asides
+    rail = "#888888", -- subtle indent guide rail
+}
+
+local function resolve_hl_mode(enable_or_mode)
+    if enable_or_mode == false or enable_or_mode == "off" then
+        return "off"
+    elseif enable_or_mode == "color" then
+        return "color"
+    else
+        return "bw"
+    end
+end
+
+--- Tokenize one line and wrap semantic tokens according to highlight mode ("bw", "color", or "off").
+function M.highlight(text, sentence_start, mode_or_bool)
+    local mode = resolve_hl_mode(mode_or_bool)
+    if mode == "off" then
         return M.escape_xml(text)
     end
+    local is_color = (mode == "color")
+    local C = M.COLORS
     local out = {}
     local first = sentence_start == true
     local i = 1
@@ -485,10 +509,14 @@ function M.highlight(text, sentence_start, enable_hl)
             -- 2. URL
             local url = text:match("^(https?://[^%s%)]+)", i)
             if url then
-                out[#out + 1] = '<span class="cs-u">' .. M.escape_xml(url) .. "</span>"
+                if is_color then
+                    out[#out + 1] = '<span class="cs-u" style="color:' .. C.typ .. ';text-decoration:underline;">' .. M.escape_xml(url) .. "</span>"
+                else
+                    out[#out + 1] = '<span class="cs-u">' .. M.escape_xml(url) .. "</span>"
+                end
                 i = i + #url
                 first = false
-                -- 3. Quoted strings (“...”, "...", ‘...’)
+            -- 3. Quoted strings (“...”, "...", ‘...’)
             elseif text:sub(i, i) == '"' or text:sub(i, i + #LDQUO - 1) == LDQUO or text:sub(i, i + #LSQUO - 1) == LSQUO then
                 local open_q, close_q
                 if text:sub(i, i) == '"' then
@@ -501,7 +529,11 @@ function M.highlight(text, sentence_start, enable_hl)
                 local close_pos = text:find(close_q, i + #open_q, true)
                 if close_pos and (close_pos - i) <= 260 then
                     local tok = text:sub(i, close_pos + #close_q - 1)
-                    out[#out + 1] = '<i class="cs-s">' .. M.escape_xml(tok) .. "</i>"
+                    if is_color then
+                        out[#out + 1] = '<span class="cs-s" style="color:' .. C.str .. ';">' .. M.escape_xml(tok) .. "</span>"
+                    else
+                        out[#out + 1] = '<i class="cs-s">' .. M.escape_xml(tok) .. "</i>"
+                    end
                     i = close_pos + #close_q
                     first = false
                 else
@@ -513,7 +545,11 @@ function M.highlight(text, sentence_start, enable_hl)
                 local num_end = scan_number_end(text, i)
                 if num_end then
                     local tok = text:sub(i, num_end)
-                    out[#out + 1] = '<b class="cs-nu">' .. M.escape_xml(tok) .. "</b>"
+                    if is_color then
+                        out[#out + 1] = '<span class="cs-nu" style="color:' .. C.num .. ';font-weight:bold;">' .. M.escape_xml(tok) .. "</span>"
+                    else
+                        out[#out + 1] = '<b class="cs-nu">' .. M.escape_xml(tok) .. "</b>"
+                    end
                     i = num_end + 1
                     first = false
                 -- 5. Words
@@ -522,14 +558,28 @@ function M.highlight(text, sentence_start, enable_hl)
                     local word = text:sub(i, w_end)
                     local cls = classify_word(word, first)
                     local esc_w = M.escape_xml(word)
-                    if cls == "cs-ng" then
-                        out[#out + 1] = '<b class="cs-ng"><u>' .. esc_w .. "</u></b>"
-                    elseif cls == "cs-k" or cls == "cs-ac" then
-                        out[#out + 1] = '<b class="' .. cls .. '">' .. esc_w .. "</b>"
-                    elseif cls then
-                        out[#out + 1] = '<span class="' .. cls .. '">' .. esc_w .. "</span>"
+                    if is_color then
+                        if cls == "cs-ng" then
+                            out[#out + 1] = '<b class="cs-ng" style="color:' .. C.neg .. ';">' .. esc_w .. "</b>"
+                        elseif cls == "cs-k" then
+                            out[#out + 1] = '<span class="cs-k" style="color:' .. C.kw .. ';font-weight:bold;">' .. esc_w .. "</span>"
+                        elseif cls == "cs-ac" then
+                            out[#out + 1] = '<b class="cs-ac" style="color:' .. C.typ .. ';">' .. esc_w .. "</b>"
+                        elseif cls == "cs-ty" then
+                            out[#out + 1] = '<span class="cs-ty" style="color:' .. C.typ .. ';">' .. esc_w .. "</span>"
+                        else
+                            out[#out + 1] = esc_w
+                        end
                     else
-                        out[#out + 1] = esc_w
+                        if cls == "cs-ng" then
+                            out[#out + 1] = '<b class="cs-ng"><u>' .. esc_w .. "</u></b>"
+                        elseif cls == "cs-k" or cls == "cs-ac" then
+                            out[#out + 1] = '<b class="' .. cls .. '">' .. esc_w .. "</b>"
+                        elseif cls then
+                            out[#out + 1] = '<span class="' .. cls .. '">' .. esc_w .. "</span>"
+                        else
+                            out[#out + 1] = esc_w
+                        end
                     end
                     i = w_end + 1
                     first = false
@@ -557,7 +607,10 @@ end
 function M.reshape_paragraph(text, opts)
     opts = opts or {}
     local max_len = opts.width or 56
-    local enable_hl = opts.highlight ~= false
+    local hl_mode = opts.color_mode
+    if not hl_mode then
+        hl_mode = (opts.highlight == false) and "off" or "bw"
+    end
     local cleaned = M.trim((text or ""):gsub("%s+", " "))
     if #cleaned == 0 then
         return {}
@@ -570,7 +623,7 @@ function M.reshape_paragraph(text, opts)
                 indent = 0,
                 kind = "prose",
                 plain = s,
-                html = M.highlight(s, true, enable_hl),
+                html = M.highlight(s, true, hl_mode),
             }
         else
             local first_seg = true
@@ -583,7 +636,7 @@ function M.reshape_paragraph(text, opts)
                             indent = d,
                             kind = "comment",
                             plain = ln,
-                            html = '<i class="cs-c">' .. M.escape_xml(ln) .. "</i>",
+                            html = '<i class="cs-c" style="color:' .. M.COLORS.com .. ';">' .. M.escape_xml(ln) .. "</i>",
                         }
                     end
                 else
@@ -595,7 +648,7 @@ function M.reshape_paragraph(text, opts)
                                 indent = d + (idx > 1 and 1 or 0),
                                 kind = "prose",
                                 plain = ln,
-                                html = M.highlight(ln, first_seg and idx == 1, enable_hl),
+                                html = M.highlight(ln, first_seg and idx == 1, hl_mode),
                             }
                         end
                         last_depth = d

@@ -22,20 +22,20 @@ A pure-Lua, offline [KOReader](https://koreader.rocks/) plugin inspired by [code
 
 ---
 
-## Black & White E-Ink Typographic Mapping
+## Color & Black-and-White E-Ink Styling
 
-Because e-ink displays are monochrome, CodeShape translates semantic syntax roles into crisp typographic cues:
+**Highlight style** defaults to **Auto** (`Device:hasColorScreen()`), automatically using the full [codeshape.vercel.app](https://codeshape.vercel.app/) color palette on color e-readers (Kobo Libra Colour, Kindle Colorsoft, Boox Kaleido 3, PocketBook Color) and crisp monochrome typographic cues on B&W e-ink screens — or choose **Color**, **Black & White**, or **Off (indentation only)** manually in **Tools → CodeShape → Highlight style**.
 
-| Prose Element | Examples | B&W E-Ink Style |
-|---|---|---|
-| Subordinate / indented clauses | `because`, `although`, `which`, commas, `—` | Indented line + subtle vertical indent guide (`border-left`) |
-| **Negations** | `not`, `never`, `cannot`, `without` | **Bold + underline** (never miss a meaning flip) |
-| **Clause joiners & adverbs** | `and`, `but`, `because`, `however` | **Bold** |
-| **Parenthetical asides** | `(14+ characters inside parens)` | Own indented line in **gray *italic*** (like `// comments`) |
-| **Quoted speech** | `"quoted"`, `“smart quotes”` | *Italic* |
-| **Acronyms** | `ADHD`, `API`, `NASA` | **Bold** with slight letter spacing |
-| **Proper names** | Mid-sentence capitalized names | Small-caps |
-| **Numbers & units** | `120`, `3.5%`, `$40` | **Bold monospace** |
+| Prose Element | Examples | Color E-Ink (`codeshape` palette) | Black & White E-Ink |
+|---|---|---|---|
+| Indented clauses | `because`, `although`, `as if`, `—` | Indented line + gray `│` indent rails | Indented line + gray `│` indent rails |
+| **Negations** | `not`, `never`, `cannot`, `without` | **Pink (`#d6246e`) bold** | **Bold + underline** |
+| **Clause joiners** | `and`, `but`, `because`, `however` | **Purple (`#8e4ec6`) bold** | **Bold** |
+| **Parenthetical asides** | `(14+ chars inside parens)` | Own indented **gray (`#6f6f6f`) *italic*** | Own indented **gray *italic*** |
+| **Quoted speech** | `"quoted"`, `“smart quotes”` | **Green (`#297c3b`)** | *Italic* |
+| **Acronyms** | `ADHD`, `API`, `NASA` | **Blue (`#0068d6`) bold** | **Bold** with letter spacing |
+| **Proper names** | Mid-sentence capitalized names | **Blue (`#0068d6`)** | Small-caps |
+| **Numbers & units** | `120`, `3.5%`, `$40` | **Amber (`#a35200`) bold** | **Bold monospace** |
 
 ---
 

@@ -123,6 +123,23 @@ test("highlight classifies negations, keywords, acronyms, names, numbers, quotes
     assert_true(h2:find('<b class="cs-ng"><u>not</u></b>', 1, true) ~= nil, "'not' tagged cs-ng")
 end)
 
+test("color mode emits codeshape.vercel.app light-theme semantic colors", function()
+    local h = reshaper.highlight(
+        'Bob will never skip ADHD because "proving" 120 items matters.',
+        true,
+        "color"
+    )
+    assert_true(h:find('color:#d6246e', 1, true) ~= nil, "pink negation")
+    assert_true(h:find('color:#8e4ec6', 1, true) ~= nil, "purple keyword")
+    assert_true(h:find('color:#297c3b', 1, true) ~= nil, "green quote")
+    assert_true(h:find('color:#a35200', 1, true) ~= nil, "amber number")
+    assert_true(h:find('color:#0068d6', 1, true) ~= nil, "blue acronym")
+
+    local css = css_mod.build_css({ color_mode = "color" })
+    assert_true(css:find("#d6246e", 1, true) ~= nil, "color CSS neg")
+    assert_true(css:find("#8e4ec6", 1, true) ~= nil, "color CSS kw")
+end)
+
 test("B&W CSS generator honors options", function()
     local c1 = css_mod.build_css({ monospace = true, indent_guides = true, highlight = true, line_spacing = "relaxed" })
     assert_true(c1:find("monospace !important", 1, true) ~= nil, "monospace included")
@@ -155,7 +172,7 @@ test("EPUB XHTML transformer reshapes prose, preserves IDs, skips images & short
     assert_true(out:find('<div class="cs-p" id="p2"', 1, true) ~= nil, "id preserved on wrapper div")
     assert_true(out:find('&#160;&#160;&#x2502;&#160;', 1, true) ~= nil, "inline Unicode indent rail present")
     assert_true(out:find('<b class="cs-ng"><u>never</u></b>', 1, true) ~= nil, "negation highlighted")
-    assert_true(out:find('<i class="cs-c">', 1, true) ~= nil, "parenthetical extracted as comment")
+    assert_true(out:find('<i class="cs-c"', 1, true) ~= nil, "parenthetical extracted as comment")
 
     -- Verify output is 100% strict valid XML via python3 ElementTree
     local tmp_xml = "/tmp/codeshape-test-ch1.xhtml"
