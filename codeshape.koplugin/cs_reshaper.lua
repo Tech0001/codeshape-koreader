@@ -456,7 +456,7 @@ function M.highlight(text, sentence_start, enable_hl)
                 out[#out + 1] = '<span class="cs-u">' .. M.escape_xml(url) .. "</span>"
                 i = i + #url
                 first = false
-            -- 3. Quoted strings (“...”, "...", ‘...’)
+                -- 3. Quoted strings (“...”, "...", ‘...’)
             elseif text:sub(i, i) == '"' or text:sub(i, i + #LDQUO - 1) == LDQUO or text:sub(i, i + #LSQUO - 1) == LSQUO then
                 local open_q, close_q
                 if text:sub(i, i) == '"' then
@@ -469,7 +469,7 @@ function M.highlight(text, sentence_start, enable_hl)
                 local close_pos = text:find(close_q, i + #open_q, true)
                 if close_pos and (close_pos - i) <= 260 then
                     local tok = text:sub(i, close_pos + #close_q - 1)
-                    out[#out + 1] = '<span class="cs-s">' .. M.escape_xml(tok) .. "</span>"
+                    out[#out + 1] = '<i class="cs-s">' .. M.escape_xml(tok) .. "</i>"
                     i = close_pos + #close_q
                     first = false
                 else
@@ -481,7 +481,7 @@ function M.highlight(text, sentence_start, enable_hl)
                 local num_end = scan_number_end(text, i)
                 if num_end then
                     local tok = text:sub(i, num_end)
-                    out[#out + 1] = '<span class="cs-nu">' .. M.escape_xml(tok) .. "</span>"
+                    out[#out + 1] = '<b class="cs-nu">' .. M.escape_xml(tok) .. "</b>"
                     i = num_end + 1
                     first = false
                 -- 5. Words
@@ -489,10 +489,15 @@ function M.highlight(text, sentence_start, enable_hl)
                     local w_end = scan_word_end(text, i)
                     local word = text:sub(i, w_end)
                     local cls = classify_word(word, first)
-                    if cls then
-                        out[#out + 1] = '<span class="' .. cls .. '">' .. M.escape_xml(word) .. "</span>"
+                    local esc_w = M.escape_xml(word)
+                    if cls == "cs-ng" then
+                        out[#out + 1] = '<b class="cs-ng"><u>' .. esc_w .. "</u></b>"
+                    elseif cls == "cs-k" or cls == "cs-ac" then
+                        out[#out + 1] = '<b class="' .. cls .. '">' .. esc_w .. "</b>"
+                    elseif cls then
+                        out[#out + 1] = '<span class="' .. cls .. '">' .. esc_w .. "</span>"
                     else
-                        out[#out + 1] = M.escape_xml(word)
+                        out[#out + 1] = esc_w
                     end
                     i = w_end + 1
                     first = false
@@ -546,7 +551,7 @@ function M.reshape_paragraph(text, opts)
                             indent = d,
                             kind = "comment",
                             plain = ln,
-                            html = '<span class="cs-c">' .. M.escape_xml(ln) .. "</span>",
+                            html = '<i class="cs-c">' .. M.escape_xml(ln) .. "</i>",
                         }
                     end
                 else
@@ -573,20 +578,44 @@ function M.reshape_paragraph(text, opts)
 end
 
 --- Render a list of reshaped rows into XHTML lines suitable for crengine / EPUB.
-function M.rows_to_xhtml(rows, wrapper_id)
+-- Inline styles are emitted alongside classes so crengine always renders clause
+-- indentation, vertical indent guides, and paragraph breathing room even when
+-- publisher stylesheets try to override `<p>` margins or `text-indent`.
+function M.rows_to_xhtml(rows, wrapper_id, opts)
+    opts = opts or {}
+    local guides = opts.indent_guides ~= false
+    local spacing = opts.line_spacing or "normal"
+    local para_mb = spacing == "compact" and "0.55em" or (spacing == "relaxed" and "1.0em" or "0.8em")
+    local lh = spacing == "compact" and "1.25" or (spacing == "relaxed" and "1.6" or "1.4")
+
     local out = {}
+    local div_style = 'margin-top:0.2em;margin-bottom:' .. para_mb .. ';text-align:left;'
     if wrapper_id and #wrapper_id > 0 then
-        out[#out + 1] = '<div class="cs-p" id="' .. M.escape_xml(wrapper_id) .. '">'
+        out[#out + 1] = '<div class="cs-p" id="' .. M.escape_xml(wrapper_id) .. '" style="' .. div_style .. '">'
     else
-        out[#out + 1] = '<div class="cs-p">'
+        out[#out + 1] = '<div class="cs-p" style="' .. div_style .. '">'
     end
     for _, r in ipairs(rows) do
         local ind = math.max(0, math.min(3, r.indent or 0))
         local cls = "cs-l cs-i" .. tostring(ind)
+        local p_style = "margin-top:0;margin-bottom:0.12em;text-indent:0;text-align:left;line-height:" .. lh .. ";"
+        if ind > 0 then
+            if guides then
+                local ml = string.format("%.2fem", ind * 1.15)
+                local bstyle = (ind >= 3) and "dotted" or "solid"
+                p_style = p_style .. "margin-left:" .. ml .. ";padding-left:0.55em;border-left:2px " .. bstyle .. " #888888;"
+            else
+                local ml = string.format("%.2fem", ind * 1.4)
+                p_style = p_style .. "margin-left:" .. ml .. ";"
+            end
+        else
+            p_style = p_style .. "margin-left:0;"
+        end
         if r.kind == "comment" then
             cls = cls .. " cs-cm"
+            p_style = p_style .. "color:#555555;font-style:italic;"
         end
-        out[#out + 1] = '<p class="' .. cls .. '">' .. r.html .. "</p>"
+        out[#out + 1] = '<p class="' .. cls .. '" style="' .. p_style .. '">' .. r.html .. "</p>"
     end
     out[#out + 1] = "</div>"
     return table.concat(out, "\n")
@@ -621,7 +650,7 @@ function M.reshape_text_to_html(input, opts)
         else
             local rows = M.reshape_paragraph(blk, opts)
             if #rows > 0 then
-                out[#out + 1] = M.rows_to_xhtml(rows)
+                out[#out + 1] = M.rows_to_xhtml(rows, nil, opts)
             end
         end
     end

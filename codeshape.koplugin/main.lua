@@ -205,7 +205,7 @@ function CodeShape:open_or_build_shaped(force_rebuild)
 
     -- Fast path: cached reshaped EPUB already exists and matches settings
     local sig = string.format(
-        "w=%d;sp=%s;hl=%s;ig=%s;m=%s",
+        "v2;w=%d;sp=%s;hl=%s;ig=%s;m=%s",
         self.settings.width,
         self.settings.line_spacing,
         tostring(self.settings.highlight),

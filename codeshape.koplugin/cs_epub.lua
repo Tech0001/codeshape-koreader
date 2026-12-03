@@ -200,15 +200,18 @@ function M.transform_xhtml(xhtml, member_path, opts)
 
         changed = changed + 1
         local pid = extract_attr_id(attrs)
-        return reshaper.rows_to_xhtml(rows, pid)
+        return reshaper.rows_to_xhtml(rows, pid, opts)
     end)
 
-    -- Inject stylesheet link into `<head>` if any paragraph was reshaped
+    -- Inject inline `<style>` block at the very end of `<head>` (after publisher stylesheets)
+    -- so crengine ALWAYS applies CodeShape styles regardless of OPF manifest or relative paths.
     if changed > 0 then
-        local href = M.relative_css_href(member_path, "codeshape.css")
-        local link_tag = '<link rel="stylesheet" type="text/css" href="' .. href .. '" />'
-        if not head_part:find("codeshape%.css") then
-            local updated_head, n = head_part:gsub("(</[Hh][Ee][Aa][Dd]>)", link_tag .. "\n%1", 1)
+        if not head_part:find("/* codeshape */", 1, true) then
+            local css_text = css_mod.build_css(opts)
+            local style_tag = '<style type="text/css">\n/* codeshape */\n' .. css_text .. "\n</style>"
+            local updated_head, n = head_part:gsub("(</[Hh][Ee][Aa][Dd]>)", function(closing)
+                return style_tag .. "\n" .. closing
+            end, 1)
             if n > 0 then
                 head_part = updated_head
             end

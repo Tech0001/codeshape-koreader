@@ -110,12 +110,12 @@ body, .cs-p, .cs-l {
 
     if highlight then
         parts[#parts + 1] = [[
-/* Negations (not, never, cannot, without): impossible to miss on B&W e-ink */
+/* Negations (not, never, cannot, without): impossible to miss on monochrome e-ink */
 .cs-ng {
     font-weight: bold;
     text-decoration: underline;
 }
-/* Clause joiners & discourse adverbs (and, but, because, however) */
+/* Clause joiners and discourse adverbs (and, but, because, however) */
 .cs-k {
     font-weight: bold;
 }
@@ -123,7 +123,7 @@ body, .cs-p, .cs-l {
 .cs-s {
     font-style: italic;
 }
-/* Numbers & units */
+/* Numbers and units */
 .cs-nu {
     font-weight: bold;
     font-family: monospace;

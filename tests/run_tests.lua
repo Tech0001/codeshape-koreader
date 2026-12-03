@@ -99,17 +99,17 @@ test("highlight classifies negations, keywords, acronyms, names, numbers, quotes
     )
     -- Sentence-start 'Alice' should NOT be tagged cs-ty; mid-sentence names are
     assert_true(not h:find('<span class="cs-ty">Alice</span>', 1, true), "sentence start not cs-ty")
-    assert_true(h:find('<span class="cs-ng">can\'t</span>', 1, true) ~= nil, "negation tagged")
-    assert_true(h:find('<span class="cs-ac">ADHD</span>', 1, true) ~= nil, "acronym tagged")
-    assert_true(h:find('<span class="cs-k">because</span>', 1, true) ~= nil, "keyword tagged")
-    assert_true(h:find('<span class="cs-s">&quot;proving&quot;</span>', 1, true) ~= nil, "quote tagged")
-    assert_true(h:find('<span class="cs-nu">3.5%</span>', 1, true) ~= nil, "number tagged")
+    assert_true(h:find('<b class="cs-ng"><u>can\'t</u></b>', 1, true) ~= nil, "negation tagged")
+    assert_true(h:find('<b class="cs-ac">ADHD</b>', 1, true) ~= nil, "acronym tagged")
+    assert_true(h:find('<b class="cs-k">because</b>', 1, true) ~= nil, "keyword tagged")
+    assert_true(h:find('<i class="cs-s">&quot;proving&quot;</i>', 1, true) ~= nil, "quote tagged")
+    assert_true(h:find('<b class="cs-nu">3.5%</b>', 1, true) ~= nil, "number tagged")
     assert_true(h:find('<span class="cs-u">https://example.com</span>', 1, true) ~= nil, "url tagged")
 
     local h2 = reshaper.highlight("I told Bob not to stop.", true, true)
     assert_true(not h2:find('<span class="cs-ty">I</span>', 1, true), "'I' not tagged cs-ty")
     assert_true(h2:find('<span class="cs-ty">Bob</span>', 1, true) ~= nil, "mid-sentence proper name tagged")
-    assert_true(h2:find('<span class="cs-ng">not</span>', 1, true) ~= nil, "'not' tagged cs-ng")
+    assert_true(h2:find('<b class="cs-ng"><u>not</u></b>', 1, true) ~= nil, "'not' tagged cs-ng")
 end)
 
 test("B&W CSS generator honors options", function()
@@ -139,12 +139,13 @@ test("EPUB XHTML transformer reshapes prose, preserves IDs, skips images & short
 
     local out, n = epub.transform_xhtml(src, "OEBPS/Text/ch1.xhtml", { width = 56, highlight = true })
     assert_eq(n, 1, "only the prose paragraph reshaped")
-    assert_true(out:find('href="../../codeshape.css"', 1, true) ~= nil, "relative css link injected")
+    assert_true(out:find('/* codeshape */', 1, true) ~= nil, "inline style block injected")
     assert_true(out:find('<img src="img.png" alt="Diagram"/>', 1, true) ~= nil, "image paragraph preserved")
     assert_true(out:find('<p id="p1">Short label.</p>', 1, true) ~= nil, "short paragraph preserved")
-    assert_true(out:find('<div class="cs-p" id="p2">', 1, true) ~= nil, "id preserved on wrapper div")
-    assert_true(out:find('<span class="cs-ng">never</span>', 1, true) ~= nil, "negation highlighted")
-    assert_true(out:find('<span class="cs-c">', 1, true) ~= nil, "parenthetical extracted as comment")
+    assert_true(out:find('<div class="cs-p" id="p2"', 1, true) ~= nil, "id preserved on wrapper div")
+    assert_true(out:find('border-left:2px solid #888888', 1, true) ~= nil, "inline indent guide style present")
+    assert_true(out:find('<b class="cs-ng"><u>never</u></b>', 1, true) ~= nil, "negation highlighted")
+    assert_true(out:find('<i class="cs-c">', 1, true) ~= nil, "parenthetical extracted as comment")
 
     -- Verify output is 100% strict valid XML via python3 ElementTree
     local tmp_xml = "/tmp/codeshape-test-ch1.xhtml"
@@ -227,8 +228,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert infos[0].compress_type == zipfile.ZIP_STORED, "mimetype must be uncompressed"
     assert "codeshape.css" in z.namelist(), "codeshape.css missing"
     ch1 = z.read("OEBPS/Text/ch1.xhtml").decode("utf-8")
-    assert "../../codeshape.css" in ch1, "stylesheet link missing"
-    assert 'class="cs-ng">never<' in ch1, "negation highlight missing"
+    assert "/* codeshape */" in ch1, "inline style block missing"
+    assert 'border-left:2px solid #888888' in ch1, "inline indent guides missing"
+    assert '<b class="cs-ng"><u>never</u></b>' in ch1, "negation highlight missing"
     ET.fromstring(ch1)
 PY]])
     os.execute("rm -rf " .. tmp_dir)
