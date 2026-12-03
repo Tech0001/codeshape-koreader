@@ -220,6 +220,25 @@ local function ends_clause_punct(w)
     return false
 end
 
+-- Two-word compound conjunctions that should never be split across a clause break
+-- (e.g., "as if", "even though", "so that", "rather than", "as though").
+local COMPOUND_PAIR = {
+    ["as|if"]        = true,
+    ["as|though"]    = true,
+    ["even|if"]      = true,
+    ["even|though"]  = true,
+    ["even|when"]    = true,
+    ["even|while"]   = true,
+    ["so|that"]      = true,
+    ["only|if"]      = true,
+    ["except|if"]    = true,
+    ["except|when"]  = true,
+    ["just|as"]      = true,
+    ["just|before"]  = true,
+    ["just|after"]   = true,
+    ["not|only"]     = true,
+}
+
 --- Break one prose chunk into clause segments with indent depths (0..2).
 function M.clauses(text)
     local words = split_words(text)
@@ -246,14 +265,27 @@ function M.clauses(text)
         local is_sub = SUBORD[b]
         local is_coord = COORD[b]
         local is_adv = ADVERB[b]
+        local carry = nil
         if #cur > 0 and (is_sub or is_coord or is_adv)
            and cur_len >= (is_coord and 24 or 14)
            and remaining >= 14
         then
+            -- Keep compound conjunctions ("as if", "even though", ...) together on the new clause
+            if #cur >= 2 then
+                local prev_b = M.bare(cur[#cur])
+                if COMPOUND_PAIR[prev_b .. "|" .. b] then
+                    carry = table.remove(cur)
+                end
+            end
             next_depth = is_sub and math.min(math.max(depth, 0) + 1, 2) or 1
             push()
         end
 
+        if carry then
+            local clen = M.utf8_len(carry)
+            cur[#cur + 1] = carry
+            cur_len = cur_len + clen + 1
+        end
         local wlen = M.utf8_len(w)
         cur[#cur + 1] = w
         cur_len = cur_len + wlen + 1
@@ -613,6 +645,9 @@ function M.rows_to_xhtml(rows, wrapper_id, opts)
             p_style = p_style .. "color:#555555;font-style:italic;"
         end
         out[#out + 1] = '<p class="' .. cls .. '" style="' .. p_style .. '">' .. prefix .. r.html .. "</p>"
+    end
+    if opts.para_gap ~= false then
+        out[#out + 1] = '<p class="cs-gap" style="margin:0;padding:0;line-height:0.55;font-size:0.65em;">&#160;</p>'
     end
     out[#out + 1] = "</div>"
     return table.concat(out, "\n")

@@ -40,6 +40,7 @@ local DEFAULT_SETTINGS = {
     line_spacing = "normal",
     highlight = true,
     indent_guides = true,
+    para_gap = true,
     monospace = false,
 }
 
@@ -93,6 +94,7 @@ function CodeShape:load_settings()
         line_spacing = saved.line_spacing or DEFAULT_SETTINGS.line_spacing,
         highlight = saved.highlight ~= nil and saved.highlight or DEFAULT_SETTINGS.highlight,
         indent_guides = saved.indent_guides ~= nil and saved.indent_guides or DEFAULT_SETTINGS.indent_guides,
+        para_gap = saved.para_gap ~= nil and saved.para_gap or DEFAULT_SETTINGS.para_gap,
         monospace = saved.monospace ~= nil and saved.monospace or DEFAULT_SETTINGS.monospace,
     }
 end
@@ -103,6 +105,7 @@ function CodeShape:save_settings()
         line_spacing = self.settings.line_spacing,
         highlight = self.settings.highlight,
         indent_guides = self.settings.indent_guides,
+        para_gap = self.settings.para_gap,
         monospace = self.settings.monospace,
     })
 end
@@ -210,11 +213,12 @@ function CodeShape:open_or_build_shaped(force_rebuild)
 
     -- Fast path: cached reshaped EPUB already exists and matches settings
     local sig = string.format(
-        "v3;w=%d;sp=%s;hl=%s;ig=%s;m=%s",
+        "v4;w=%d;sp=%s;hl=%s;ig=%s;pg=%s;m=%s",
         self.settings.width,
         self.settings.line_spacing,
         tostring(self.settings.highlight),
         tostring(self.settings.indent_guides),
+        tostring(self.settings.para_gap),
         tostring(self.settings.monospace)
     )
     local cached_sig = self.pairs_store:readSetting("shaped_sig:" .. out_path)
@@ -325,6 +329,7 @@ function CodeShape:show_popup(title, raw_text)
         line_spacing = self.settings.line_spacing,
         highlight = self.settings.highlight,
         indent_guides = self.settings.indent_guides,
+        para_gap = self.settings.para_gap,
         monospace = self.settings.monospace,
     }
     local viewer = CodeShapeViewer:new{
@@ -482,6 +487,14 @@ function CodeShape:addToMainMenu(menu_items)
                 checked_func = function() return self.settings.indent_guides end,
                 callback = function()
                     self.settings.indent_guides = not self.settings.indent_guides
+                    self:save_settings()
+                end,
+            },
+            {
+                text = _("Paragraph break spacing"),
+                checked_func = function() return self.settings.para_gap end,
+                callback = function()
+                    self.settings.para_gap = not self.settings.para_gap
                     self:save_settings()
                 end,
             },

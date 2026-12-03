@@ -76,6 +76,17 @@ test("clauses indents subordinate and coordinate clauses", function()
     assert_true(segs[2].depth >= 1, "subordinate clause indented")
 end)
 
+test("clauses keeps compound conjunctions like 'as if' and 'even though' together", function()
+    local segs = reshaper.clauses("Seeing it now made Bowman feel as if the vacation was back on track.")
+    assert_eq(#segs, 2, "two clauses")
+    assert_eq(segs[1].text, "Seeing it now made Bowman feel", "no stranded 'as'")
+    assert_eq(segs[2].text, "as if the vacation was back on track.", "'as if' kept together")
+
+    local segs2 = reshaper.clauses("They kept hiking up the ridge even though the storm had already started.")
+    assert_eq(#segs2, 2, "two clauses for even though")
+    assert_true(segs2[2].text:match("^even though ") ~= nil, "'even though' kept together")
+end)
+
 test("clauses handles UTF-8 em-dashes cleanly", function()
     local em = "\226\128\148"
     local segs = reshaper.clauses("Prose packs many words into a block " .. em .. " forcing working memory to hold it all.")
