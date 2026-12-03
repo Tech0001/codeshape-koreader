@@ -2,7 +2,13 @@
 
 **Read prose like code on Kindle, Kobo, and any KOReader e-ink device.**
 
-A pure-Lua, offline [KOReader](https://koreader.rocks/) plugin inspired by [codeshape.vercel.app](https://codeshape.vercel.app/). It breaks dense prose paragraphs into one clause per line with indented subordinate clauses, pulls long parenthetical asides onto their own comment lines, and applies **black-and-white e-ink typographic emphasis** designed specifically for monochrome 300-PPI screens.
+A pure-Lua, offline [KOReader](https://koreader.rocks/) plugin inspired by [codeshape.vercel.app](https://codeshape.vercel.app/). It breaks dense prose paragraphs into one clause per line with indented subordinate clauses, pulls long parenthetical asides onto their own comment lines, and supports both **color e-ink** and **black-and-white e-ink** typographic emphasis.
+
+<p align="center">
+  <img src="docs/odyssey-book1-scribe.png" alt="The Odyssey Book I rendered with CodeShape in KOReader on a Kindle Scribe" width="480" />
+  <br />
+  <em>The Odyssey, Book I (Butcher &amp; Lang public-domain prose translation) reshaped by CodeShape in KOReader on a Kindle Scribe (Black &amp; White mode).</em>
+</p>
 
 ---
 

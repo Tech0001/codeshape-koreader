@@ -89,7 +89,7 @@ end)
 
 test("clauses handles UTF-8 em-dashes cleanly", function()
     local em = "\226\128\148"
-    local segs = reshaper.clauses("Prose packs many words into a block " .. em .. " forcing working memory to hold it all.")
+    local segs = reshaper.clauses("The ferry crossed the narrow channel " .. em .. " carrying passengers toward the northern harbor.")
     assert_true(#segs >= 2, "split on em-dash")
     assert_true(segs[1].text:find(em, 1, true) ~= nil, "em-dash attached to preceding segment")
 end)
@@ -160,7 +160,7 @@ test("EPUB XHTML transformer reshapes prose, preserves IDs, skips images & short
 <h1>Chapter 1</h1>
 <p class="fig"><img src="img.png" alt="Diagram"/></p>
 <p id="p1">Short label.</p>
-<p id="p2">Prose packs <em>120 words</em> into a single gray block &mdash; and asks you never to lose track (even when sentences stretch on for lines and lines) while reading.</p>
+<p id="p2">The captain logged <em>120 miles</em> before the squall &mdash; and ordered the crew never to drift off course (even when the harbor lights vanished behind thick fog) until dawn.</p>
 </body>
 </html>]]
 
@@ -202,7 +202,7 @@ test("Full EPUB archive round-trip creates valid EPUB with uncompressed mimetype
         '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0"><metadata><dc:title>Sample Book</dc:title></metadata><manifest><item id="c1" href="Text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>')
     write_f(tmp_dir .. "/in/OEBPS/Text/ch1.xhtml",
         '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head><body>'
-        .. '<p id="intro">Code is shaped for scanning because every statement gets its own line, and important words (keywords, names, and numbers) are never hidden in a dense block of 120 words.</p>'
+        .. '<p id="intro">The observatory records each comet because every orbit shifts slightly over time, and faint dust trails (measured across three instruments) are never missed across 120 nightly exposures.</p>'
         .. '</body></html>')
 
     local in_epub = tmp_dir .. "/book.epub"

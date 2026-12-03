@@ -368,12 +368,14 @@ end
 function CodeShape:show_legend()
     local opts = self:resolved_opts()
     local is_color = (opts.color_mode == "color")
-    local sample = "# Why code is easier to read\n\n"
-        .. "Code is shaped for scanning. Every statement gets its own line, related ideas are indented together, "
-        .. "and the important words (keywords, names, numbers) are colored so your eyes can find them in a fraction of a second. "
-        .. "Prose does the opposite: it packs 120 words into a single gray block and asks you to hold the whole thing in working memory.\n\n"
-        .. "codeshape borrows the first trick and applies it to the second. Sentences become statements, clauses that start with "
-        .. '"because" or "but" step in one level, and words like not and never are flagged in pink so you never miss the one word that flips a sentence\'s meaning.'
+    local sample = "# Reading prose like code\n\n"
+        .. "Long walls of prose slow your eyes down, because every clause gets buried inside a flat block of text "
+        .. "(even when the underlying logic is simple and structured). "
+        .. "On an e-ink screen running KOReader, breaking each EPUB paragraph into indented lines makes dense chapters far easier to scan, "
+        .. "so you do not lose your place after 120 words.\n\n"
+        .. 'When an author writes "never skip the quiet details" or qualifies a claim with "however" and "although", '
+        .. "those turning points step in one level, and words like not, never, and without stand out immediately "
+        .. "so you never miss the phrase that reverses a sentence's meaning."
 
     local legend_html
     if is_color then
