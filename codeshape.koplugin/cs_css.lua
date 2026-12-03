@@ -58,35 +58,23 @@ body, .cs-p, .cs-l {
     -webkit-hyphens: none;
     hyphens: none;
 }
-.cs-i0 {
+.cs-i0, .cs-i1, .cs-i2, .cs-i3 {
     margin-left: 0 !important;
     padding-left: 0 !important;
+}
+.cs-g {
+    color: #888888;
+    font-weight: normal;
+    font-style: normal;
 }
 ]], para_gap, lh)
 
     if indent_guides then
         parts[#parts + 1] = [[
-.cs-i1 {
-    margin-left: 1.05em !important;
-    padding-left: 0.55em !important;
-    border-left: 1px solid #888888;
+/* Vertical indent guide rails rendered via Unicode box-drawing characters in .cs-g */
+.cs-g {
+    color: #888888;
 }
-.cs-i2 {
-    margin-left: 2.15em !important;
-    padding-left: 0.55em !important;
-    border-left: 1px solid #888888;
-}
-.cs-i3 {
-    margin-left: 3.25em !important;
-    padding-left: 0.55em !important;
-    border-left: 1px dotted #888888;
-}
-]]
-    else
-        parts[#parts + 1] = [[
-.cs-i1 { margin-left: 1.3em !important; padding-left: 0 !important; }
-.cs-i2 { margin-left: 2.6em !important; padding-left: 0 !important; }
-.cs-i3 { margin-left: 3.9em !important; padding-left: 0 !important; }
 ]]
     end
 

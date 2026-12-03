@@ -11,7 +11,8 @@ A pure-Lua, offline [KOReader](https://koreader.rocks/) plugin inspired by [code
 - **Whole-Book EPUB Reshaping (Non-Destructive):**
   - Open any EPUB and tap **Tools → CodeShape → Reshape this EPUB & open**.
   - Reshapes prose `<p>` paragraphs across every chapter while preserving images, tables, code blocks, chapter headings, footnote/TOC anchor `id`s, and cover art.
-  - Saves a cached `.codeshape.epub` copy (your original book is never modified) and switches between **Original ↔ CodeShape** at your exact reading percentage.
+  - Saves a copy right beside your original book as `CodeShape - <BookName>.epub` (with matching `CodeShape - ` book title metadata), so it shows up cleanly in your library and can be deleted like any other book whenever you're done with it. Your original file is never modified.
+  - Switches between **Original ↔ CodeShape** at your exact reading percentage.
 - **Quick Popup Mode (Works on EPUB, PDF, DjVu, TXT, MD):**
   - Highlight any dense paragraph and tap **CodeShape** in the selection dialog.
   - Or tap **Tools → CodeShape → CodeShape this page (popup)** (also assignable to any KOReader gesture via **Gesture Manager**!).

@@ -115,13 +115,12 @@ end)
 test("B&W CSS generator honors options", function()
     local c1 = css_mod.build_css({ monospace = true, indent_guides = true, highlight = true, line_spacing = "relaxed" })
     assert_true(c1:find("monospace !important", 1, true) ~= nil, "monospace included")
-    assert_true(c1:find("border-left: 1px solid #888888", 1, true) ~= nil, "indent guides included")
+    assert_true(c1:find(".cs-g", 1, true) ~= nil, "indent guide class included")
     assert_true(c1:find("text-decoration: underline", 1, true) ~= nil, "negation underline included")
     assert_true(c1:find("line-height: 1.62", 1, true) ~= nil, "relaxed spacing included")
 
     local c2 = css_mod.build_css({ monospace = false, indent_guides = false, highlight = false, line_spacing = "compact" })
     assert_true(not c2:find("monospace !important", 1, true), "no monospace when off")
-    assert_true(not c2:find("border-left:", 1, true), "no indent guides when off")
     assert_true(not c2:find(".cs-ng", 1, true), "no emphasis classes when highlight off")
 end)
 
@@ -143,7 +142,7 @@ test("EPUB XHTML transformer reshapes prose, preserves IDs, skips images & short
     assert_true(out:find('<img src="img.png" alt="Diagram"/>', 1, true) ~= nil, "image paragraph preserved")
     assert_true(out:find('<p id="p1">Short label.</p>', 1, true) ~= nil, "short paragraph preserved")
     assert_true(out:find('<div class="cs-p" id="p2"', 1, true) ~= nil, "id preserved on wrapper div")
-    assert_true(out:find('border-left:2px solid #888888', 1, true) ~= nil, "inline indent guide style present")
+    assert_true(out:find('&#160;&#160;&#x2502;&#160;', 1, true) ~= nil, "inline Unicode indent rail present")
     assert_true(out:find('<b class="cs-ng"><u>never</u></b>', 1, true) ~= nil, "negation highlighted")
     assert_true(out:find('<i class="cs-c">', 1, true) ~= nil, "parenthetical extracted as comment")
 
@@ -172,7 +171,7 @@ test("Full EPUB archive round-trip creates valid EPUB with uncompressed mimetype
         '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
         .. '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
     write_f(tmp_dir .. "/in/OEBPS/content.opf",
-        '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0"><manifest><item id="c1" href="Text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>')
+        '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0"><metadata><dc:title>Sample Book</dc:title></metadata><manifest><item id="c1" href="Text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>')
     write_f(tmp_dir .. "/in/OEBPS/Text/ch1.xhtml",
         '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head><body>'
         .. '<p id="intro">Code is shaped for scanning because every statement gets its own line, and important words (keywords, names, and numbers) are never hidden in a dense block of 120 words.</p>'
@@ -227,9 +226,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert infos[0].filename == "mimetype", f"first entry was {infos[0].filename}"
     assert infos[0].compress_type == zipfile.ZIP_STORED, "mimetype must be uncompressed"
     assert "codeshape.css" in z.namelist(), "codeshape.css missing"
+    opf = z.read("OEBPS/content.opf").decode("utf-8")
+    assert "<dc:title>CodeShape - Sample Book</dc:title>" in opf, f"OPF title not prefixed: {opf}"
     ch1 = z.read("OEBPS/Text/ch1.xhtml").decode("utf-8")
     assert "/* codeshape */" in ch1, "inline style block missing"
-    assert 'border-left:2px solid #888888' in ch1, "inline indent guides missing"
+    assert "&#160;&#160;&#x2502;&#160;" in ch1, "Unicode indent rails missing"
     assert '<b class="cs-ng"><u>never</u></b>' in ch1, "negation highlight missing"
     ET.fromstring(ch1)
 PY]])

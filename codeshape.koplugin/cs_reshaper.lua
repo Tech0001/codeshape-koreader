@@ -578,9 +578,9 @@ function M.reshape_paragraph(text, opts)
 end
 
 --- Render a list of reshaped rows into XHTML lines suitable for crengine / EPUB.
--- Inline styles are emitted alongside classes so crengine always renders clause
--- indentation, vertical indent guides, and paragraph breathing room even when
--- publisher stylesheets try to override `<p>` margins or `text-indent`.
+-- Uses inline Unicode indent rails (`&#160;&#160;&#x2502;&#160;`) inside `<span class="cs-g">`
+-- so clause indentation and vertical guides render reliably in KOReader/crengine even when
+-- "Ignore publisher styles" / "Embedded styles: Off" is enabled.
 function M.rows_to_xhtml(rows, wrapper_id, opts)
     opts = opts or {}
     local guides = opts.indent_guides ~= false
@@ -598,24 +598,21 @@ function M.rows_to_xhtml(rows, wrapper_id, opts)
     for _, r in ipairs(rows) do
         local ind = math.max(0, math.min(3, r.indent or 0))
         local cls = "cs-l cs-i" .. tostring(ind)
-        local p_style = "margin-top:0;margin-bottom:0.12em;text-indent:0;text-align:left;line-height:" .. lh .. ";"
+        local p_style = "margin-top:0;margin-bottom:0.12em;margin-left:0;text-indent:0;text-align:left;line-height:" .. lh .. ";"
+        local prefix = ""
         if ind > 0 then
             if guides then
-                local ml = string.format("%.2fem", ind * 1.15)
-                local bstyle = (ind >= 3) and "dotted" or "solid"
-                p_style = p_style .. "margin-left:" .. ml .. ";padding-left:0.55em;border-left:2px " .. bstyle .. " #888888;"
+                local unit = '<span class="cs-g" style="color:#888888;font-weight:normal;font-style:normal;">&#160;&#160;&#x2502;&#160;</span>'
+                prefix = string.rep(unit, ind)
             else
-                local ml = string.format("%.2fem", ind * 1.4)
-                p_style = p_style .. "margin-left:" .. ml .. ";"
+                prefix = '<span class="cs-g">' .. string.rep("&#160;&#160;&#160;", ind) .. "</span>"
             end
-        else
-            p_style = p_style .. "margin-left:0;"
         end
         if r.kind == "comment" then
             cls = cls .. " cs-cm"
             p_style = p_style .. "color:#555555;font-style:italic;"
         end
-        out[#out + 1] = '<p class="' .. cls .. '" style="' .. p_style .. '">' .. r.html .. "</p>"
+        out[#out + 1] = '<p class="' .. cls .. '" style="' .. p_style .. '">' .. prefix .. r.html .. "</p>"
     end
     out[#out + 1] = "</div>"
     return table.concat(out, "\n")

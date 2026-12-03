@@ -116,32 +116,37 @@ function CodeShape:is_epub(path)
     return path:lower():match("%.epub$") ~= nil
 end
 
+local SHAPED_PREFIX = "CodeShape - "
+
 function CodeShape:is_codeshaped_file(path)
     if not path then return false end
-    return path:lower():match("%.codeshape%.epub$") ~= nil
+    local _, filename = util.splitFilePathName(path)
+    return (filename and filename:sub(1, #SHAPED_PREFIX) == SHAPED_PREFIX)
+        or path:lower():match("%.codeshape%.epub$") ~= nil
         or self.pairs_store:readSetting("shaped_to_orig:" .. path) ~= nil
 end
 
-function CodeShape:cache_dir()
-    local dir = DataStorage:getDataDir() .. "/cache/codeshape"
-    util.makePath(dir)
-    return dir
+function CodeShape:shaped_path_for(orig_path)
+    local dir, filename = util.splitFilePathName(orig_path)
+    if filename:sub(1, #SHAPED_PREFIX) == SHAPED_PREFIX then
+        return orig_path
+    end
+    return dir .. SHAPED_PREFIX .. filename
 end
 
-function CodeShape:shaped_path_for(orig_path)
-    local existing = self.pairs_store:readSetting("orig_to_shaped:" .. orig_path)
-    if existing then
-        return existing
+function CodeShape:original_path_for(shaped_path)
+    local mapped = self.pairs_store:readSetting("shaped_to_orig:" .. shaped_path)
+    if mapped and lfs.attributes(mapped, "mode") == "file" then
+        return mapped
     end
-    local _, filename = util.splitFilePathName(orig_path)
-    local stem = filename:gsub("%.[Ee][Pp][Uu][Bb]$", "")
-    -- Short deterministic hash of full path so books with identical filenames never collide
-    local h = 5381
-    for i = 1, #orig_path do
-        h = ((h * 33) + orig_path:byte(i)) % 4294967296
+    local dir, filename = util.splitFilePathName(shaped_path)
+    if filename and filename:sub(1, #SHAPED_PREFIX) == SHAPED_PREFIX then
+        local candidate = dir .. filename:sub(#SHAPED_PREFIX + 1)
+        if lfs.attributes(candidate, "mode") == "file" then
+            return candidate
+        end
     end
-    local tag = string.format("%08x", h)
-    return string.format("%s/%s-%s.codeshape.epub", self:cache_dir(), stem, tag)
+    return nil
 end
 
 function CodeShape:current_percent()
@@ -183,10 +188,10 @@ function CodeShape:open_or_build_shaped(force_rebuild)
 
     local orig_path = cur
     if self:is_codeshaped_file(cur) then
-        local mapped = self.pairs_store:readSetting("shaped_to_orig:" .. cur)
-        if not mapped or lfs.attributes(mapped, "mode") ~= "file" then
+        local mapped = self:original_path_for(cur)
+        if not mapped then
             UIManager:show(InfoMessage:new{
-                text = _("Original EPUB path not found for rebuilding."),
+                text = _("Original EPUB file not found beside this CodeShape copy."),
             })
             return
         end
@@ -205,7 +210,7 @@ function CodeShape:open_or_build_shaped(force_rebuild)
 
     -- Fast path: cached reshaped EPUB already exists and matches settings
     local sig = string.format(
-        "v2;w=%d;sp=%s;hl=%s;ig=%s;m=%s",
+        "v3;w=%d;sp=%s;hl=%s;ig=%s;m=%s",
         self.settings.width,
         self.settings.line_spacing,
         tostring(self.settings.highlight),
@@ -262,9 +267,9 @@ end
 function CodeShape:switch_to_original()
     local cur = self:current_file()
     if not cur then return end
-    local orig = self.pairs_store:readSetting("shaped_to_orig:" .. cur)
-    if not orig or lfs.attributes(orig, "mode") ~= "file" then
-        UIManager:show(InfoMessage:new{ text = _("Original EPUB file was not found.") })
+    local orig = self:original_path_for(cur)
+    if not orig then
+        UIManager:show(InfoMessage:new{ text = _("Original EPUB file was not found beside this CodeShape copy.") })
         return
     end
     local pct = self:current_percent()

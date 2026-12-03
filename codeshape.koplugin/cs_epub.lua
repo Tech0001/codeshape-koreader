@@ -99,6 +99,20 @@ function M.relative_css_href(member_path, css_name)
     return string.rep("../", depth) .. css_name
 end
 
+local function is_opf_member(path)
+    return path:lower():match("%.opf$") ~= nil
+end
+
+local function prefix_opf_title(opf_xml, prefix)
+    prefix = prefix or "CodeShape - "
+    return (opf_xml:gsub("(<dc:title[^>]*>)(.-)(</dc:title>)", function(open_tag, title, close_tag)
+        if title:sub(1, #prefix) == prefix then
+            return open_tag .. title .. close_tag
+        end
+        return open_tag .. prefix .. title .. close_tag
+    end, 1))
+end
+
 local function is_xhtml_member(path)
     local lower = path:lower()
     if lower:match("^meta%-inf/") then
@@ -297,6 +311,11 @@ function M.transform_epub(in_path, out_path, opts, backend)
             out_entries[#out_entries + 1] = entry
         elseif entry.path == "codeshape.css" then
             -- Replaced below with fresh CSS matching current options
+        elseif is_opf_member(entry.path) then
+            out_entries[#out_entries + 1] = {
+                path = entry.path,
+                data = prefix_opf_title(entry.data, opts.title_prefix or "CodeShape - "),
+            }
         elseif is_xhtml_member(entry.path) then
             local transformed, count = M.transform_xhtml(entry.data, entry.path, opts)
             if count > 0 then
