@@ -70,5 +70,5 @@ bash tools/build-release.sh
 
 ## Credits & License
 
-- Reshaping algorithm and concept inspired by [codeshape.vercel.app](https://codeshape.vercel.app/).
+- Created as a KOReader e-ink port of [**codeshape**](https://codeshape.vercel.app/) by **Josh Oynick** ([@oynickj](https://x.com/oynickj)), inspired by **Nate McGrady**'s ([@natemcgrady](https://x.com/natemcgrady)) observation on reading prose like code.
 - Licensed under the [MIT License](LICENSE).
